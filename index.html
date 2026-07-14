@@ -910,7 +910,31 @@ function showPracticeQuestion(idx) {
   document.getElementById('pAnalysis').classList.remove('visible');
 
   // Update next/prev buttons
-  document.getElementById('pNextBtn').style.display = 'none';
+  const nextBtn = document.getElementById('pNextBtn');
+  if (idx < allQuestions.length - 1) {
+    nextBtn.textContent = practiceState.answered[idx] ? '下一题 ➡' : '跳过 ➡';
+    nextBtn.className = practiceState.answered[idx] ? 'btn btn-primary' : 'btn btn-outline';
+    nextBtn.style.display = 'inline-flex';
+    nextBtn.onclick = () => showPracticeQuestion(idx + 1);
+  } else {
+    nextBtn.textContent = practiceState.answered[idx] ? '🏁 完成' : '跳过 🏁';
+    nextBtn.className = practiceState.answered[idx] ? 'btn btn-success' : 'btn btn-outline';
+    nextBtn.style.display = 'inline-flex';
+    nextBtn.onclick = () => {
+      document.getElementById('practiceCard').style.display = 'none';
+      const notice = document.getElementById('practiceNotice');
+      notice.style.display = 'flex';
+      const total = allQuestions.length;
+      const correct = Object.values(practiceState.status).filter(v => v === 'correct').length;
+      const wrong = Object.values(practiceState.status).filter(v => v === 'wrong').length;
+      const pct = total > 0 ? Math.round(correct / total * 100) : 0;
+      notice.innerHTML = `
+        <div class="big-icon">🎉</div>
+        <h2>刷题完成！</h2>
+        <p>共 ${total} 题，正确 ${correct} 题，错误 ${wrong} 题，正确率 ${pct}%</p>
+        <button class="btn btn-primary" onclick="startPractice()">重新开始</button>`;
+    };
+  }
 
   // Update grid
   updateGrid();
@@ -964,49 +988,25 @@ function answerPractice(el, q, idx) {
   practiceState.answered[idx] = true;
   practiceState.status[idx] = isCorrect ? 'correct' : 'wrong';
 
-  // Show next button
+  // Update next button style
   const nextBtn = document.getElementById('pNextBtn');
   if (idx < allQuestions.length - 1) {
-    if (isCorrect) {
-      nextBtn.textContent = '下一题 ➡';
-      nextBtn.className = 'btn btn-primary';
-      nextBtn.style.display = 'inline-flex';
-      // Auto-advance after 1.2s on correct
-      setTimeout(() => {
-        if (practiceState.index === idx) { // only if still on this Q
-          showPracticeQuestion(idx + 1);
-        }
-      }, 1200);
-    } else {
-      nextBtn.textContent = '查看解析继续 ➡';
-      nextBtn.className = 'btn btn-primary';
-      nextBtn.style.display = 'inline-flex';
-    }
+    nextBtn.textContent = '下一题 ➡';
+    nextBtn.className = 'btn btn-primary';
+    nextBtn.onclick = () => showPracticeQuestion(idx + 1);
   } else {
     nextBtn.textContent = '🏁 完成';
     nextBtn.className = 'btn btn-success';
-    nextBtn.style.display = 'inline-flex';
-    nextBtn.onclick = () => {
-      document.getElementById('practiceCard').style.display = 'none';
-      const notice = document.getElementById('practiceNotice');
-      notice.style.display = 'flex';
-      const total = allQuestions.length;
-      const correct = Object.values(practiceState.status).filter(v => v === 'correct').length;
-      const wrong = Object.values(practiceState.status).filter(v => v === 'wrong').length;
-      const pct = total > 0 ? Math.round(correct / total * 100) : 0;
-      notice.innerHTML = `
-        <div class="big-icon">🎉</div>
-        <h2>刷题完成！</h2>
-        <p>共 ${total} 题，正确 ${correct} 题，错误 ${wrong} 题，正确率 ${pct}%</p>
-        <button class="btn btn-primary" onclick="startPractice()">重新开始</button>`;
-    };
-    return;
   }
 
-  // Fix next button
-  nextBtn.onclick = () => {
-    if (idx < allQuestions.length - 1) showPracticeQuestion(idx + 1);
-  };
+  // Auto-advance after 1.2s on correct
+  if (isCorrect) {
+    setTimeout(() => {
+      if (practiceState.index === idx) {
+        showPracticeQuestion(idx + 1);
+      }
+    }, 1200);
+  }
 
   updateGrid();
   updateProgress('practice');
