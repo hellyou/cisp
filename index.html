@@ -1200,6 +1200,15 @@ function submitExamQuestion(idx) {
   updateExamButtons();
   updateGrid();
   updateProgress('exam');
+
+  // Auto-advance on correct answer
+  if (isCorrect && idx < examState.questions.length - 1 && !examState.finished) {
+    setTimeout(() => {
+      if (examState.index === idx && !examState.finished) {
+        showExamQuestion(idx + 1);
+      }
+    }, 1000);
+  }
 }
 
 function updateExamButtons() {
